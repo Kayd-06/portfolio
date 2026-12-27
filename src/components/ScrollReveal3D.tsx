@@ -11,31 +11,28 @@ export function ScrollReveal3D({ children, className = '', direction = 'up' }: S
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ['start 92%', 'start 42%'],
+    offset: ['start 94%', 'start 48%'],
   })
 
-  const smooth = useSpring(scrollYProgress, { stiffness: 110, damping: 24, mass: 0.4 })
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 24, mass: 0.35 })
 
-  const opacity = useTransform(smooth, [0, 1], [0.15, 1])
-  const y = useTransform(smooth, [0, 1], [direction === 'up' ? 42 : 16, 0])
+  const opacity = useTransform(smooth, [0, 1], [0.2, 1])
+  const y = useTransform(smooth, [0, 1], [direction === 'up' ? 36 : 14, 0])
   const x = useTransform(
     smooth,
     [0, 1],
-    [direction === 'left' ? -28 : direction === 'right' ? 28 : 0, 0],
+    [direction === 'left' ? -24 : direction === 'right' ? 24 : 0, 0],
   )
-  const rotateX = useTransform(smooth, [0, 1], [9, 0])
-  const scale = useTransform(smooth, [0, 1], [0.96, 1])
+  const scale = useTransform(smooth, [0, 1], [0.97, 1])
 
   return (
-    <div ref={ref} style={{ perspective: '1100px' }} className={className}>
+    <div ref={ref} className={className}>
       <motion.div
         style={{
           opacity,
           y,
           x,
-          rotateX,
           scale,
-          transformStyle: 'preserve-3d',
         }}
       >
         {children}

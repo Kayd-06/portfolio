@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
-import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
+import { AnimatePresence, motion, useScroll, useSpring, useTransform } from 'framer-motion'
 import {
   ArrowUpRight,
   ChevronDown,
-  ChevronUp,
   Code2,
   GitPullRequest,
   Globe,
@@ -139,20 +138,24 @@ export default function App() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <a
+              <motion.a
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
                 href="#projects"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#f5f4ef] px-5 py-2.5 text-sm font-medium text-[#09090b] transition hover:bg-white"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#f5f4ef] px-5 py-2.5 text-sm font-medium text-[#09090b] transition-colors duration-200 hover:bg-white"
               >
                 Explore Projects
                 <ArrowUpRight className="h-4 w-4" />
-              </a>
-              <a
+              </motion.a>
+              <motion.a
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
                 href="#open-source"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111114] px-5 py-2.5 text-sm font-medium text-[#f5f4ef] transition hover:border-[#d97736]/60"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111114] px-5 py-2.5 text-sm font-medium text-[#f5f4ef] transition-colors duration-200 hover:border-[#d97736]/60"
               >
                 <GitPullRequest className="h-4 w-4 text-[#d97736]" />
                 {TOTAL_OSS_PRS} Merged OSS PRs
-              </a>
+              </motion.a>
               <a
                 href={PROFILE.links.linkedin}
                 target="_blank"
@@ -196,20 +199,28 @@ export default function App() {
             <div className="relative h-[400px] overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d10]/80 backdrop-blur-sm sm:h-[470px]">
               <HeroScene mode={heroMode} />
 
-              <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#09090b]/85 p-1 backdrop-blur">
+              <div className="absolute left-3.5 top-3.5 flex items-center gap-1 rounded-lg border border-white/10 bg-[#09090b]/85 p-1 backdrop-blur">
                 {HERO_MODES.map((m) => (
-                  <button
+                  <motion.button
                     key={m.id}
                     type="button"
+                    whileTap={{ scale: 0.94 }}
                     onClick={() => setHeroMode(m.id)}
-                    className={`rounded-md px-2.5 py-1 font-mono text-[11px] transition ${
+                    className={`relative rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors duration-200 ${
                       heroMode === m.id
-                        ? 'bg-[#d97736] text-[#09090b] font-semibold'
+                        ? 'font-semibold text-[#09090b]'
                         : 'text-zinc-400 hover:text-[#f5f4ef]'
                     }`}
                   >
-                    {m.label}
-                  </button>
+                    {heroMode === m.id && (
+                      <motion.span
+                        layoutId="heroModePill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-md bg-[#d97736]"
+                      />
+                    )}
+                    <span className="relative z-10">{m.label}</span>
+                  </motion.button>
                 ))}
               </div>
 
@@ -452,18 +463,27 @@ export default function App() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap gap-1.5">
                 {OSS_FILTERS.map((f) => (
-                  <button
+                  <motion.button
                     key={f}
                     type="button"
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.94 }}
                     onClick={() => setOssFilter(f)}
-                    className={`rounded-lg px-3 py-1.5 font-mono text-xs transition ${
+                    className={`relative rounded-lg px-3 py-1.5 font-mono text-xs transition-colors duration-200 ${
                       ossFilter === f
-                        ? 'bg-[#d97736] font-semibold text-[#09090b]'
-                        : 'border border-white/10 bg-[#09090b] text-zinc-400 hover:text-white'
+                        ? 'font-semibold text-[#09090b]'
+                        : 'border border-white/10 bg-[#09090b] text-zinc-400 hover:border-white/25 hover:text-white'
                     }`}
                   >
-                    {f}
-                  </button>
+                    {ossFilter === f && (
+                      <motion.span
+                        layoutId="ossFilterPill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                        className="absolute inset-0 rounded-lg bg-[#d97736]"
+                      />
+                    )}
+                    <span className="relative z-10">{f}</span>
+                  </motion.button>
                 ))}
               </div>
 
@@ -520,36 +540,55 @@ export default function App() {
                         >
                           <ArrowUpRight className="h-4 w-4" />
                         </a>
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={{ scale: 0.9 }}
                           onClick={() => setExpandedRepo(isOpen ? null : repo.repo)}
-                          className="rounded-md border border-white/10 p-1.5 text-zinc-400 transition hover:border-white/25 hover:text-white"
+                          className="rounded-md border border-white/10 p-1.5 text-zinc-400 transition-colors duration-200 hover:border-white/25 hover:text-white"
                           aria-label={`Toggle PR list for ${repo.name}`}
                         >
-                          {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </button>
+                          <motion.div
+                            animate={{ rotate: isOpen ? 180 : 0 }}
+                            transition={{ duration: 0.22, ease: 'easeOut' }}
+                          >
+                            <ChevronDown className="h-4 w-4" />
+                          </motion.div>
+                        </motion.button>
                       </div>
                     </div>
 
-                    {isOpen && (
-                      <div className="mt-3 grid gap-2 pl-10 sm:grid-cols-2">
-                        {repo.prs.map((pr) => (
-                          <a
-                            key={pr.number}
-                            href={pr.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex items-start justify-between gap-2 rounded-lg border border-white/8 bg-[#09090b] px-3 py-2 text-xs transition hover:border-[#d97736]/45"
-                          >
-                            <div>
-                              <span className="font-mono text-[#d97736]">#{pr.number}</span>{' '}
-                              <span className="text-zinc-300">{pr.title}</span>
-                            </div>
-                            <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
-                          </a>
-                        ))}
-                      </div>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          key={`prs-${repo.repo}`}
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-3 grid gap-2 pl-10 sm:grid-cols-2">
+                            {repo.prs.map((pr) => (
+                              <motion.a
+                                key={pr.number}
+                                whileHover={{ y: -1 }}
+                                whileTap={{ scale: 0.985 }}
+                                href={pr.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-start justify-between gap-2 rounded-lg border border-white/8 bg-[#09090b] px-3 py-2 text-xs transition-colors duration-200 hover:border-[#d97736]/45"
+                              >
+                                <div>
+                                  <span className="font-mono text-[#d97736]">#{pr.number}</span>{' '}
+                                  <span className="text-zinc-300">{pr.title}</span>
+                                </div>
+                                <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                              </motion.a>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 )
               })}
@@ -680,7 +719,7 @@ export default function App() {
             <div>
               <div className="font-display text-lg font-semibold text-[#f5f4ef]">{PROFILE.name}</div>
               <p className="mt-1 text-sm text-zinc-500">
-                Open to remote and India-based engineering roles, internships, and open-source collaborations.
+                Open to engineering roles, internships, and open-source collaborations worldwide.
               </p>
             </div>
 

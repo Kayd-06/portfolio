@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react'
+import React, { useRef } from 'react'
+import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion'
 
 interface TiltCardProps {
   children: React.ReactNode
@@ -7,51 +8,69 @@ interface TiltCardProps {
 }
 
 export function TiltCard({ children, className = '', onClick }: TiltCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null)
-  const [transform, setTransform] = useState('perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)')
-  const [spot, setSpot] = useState({ x: 50, y: 50, visible: false })
+  const wrapperRef = useRef<HTMLDivElement>(null)
+
+  const rawRotateX = useMotionValue(0)
+  const rawRotateY = useMotionValue(0)
+  const spotX = useMotionValue(50)
+  const spotY = useMotionValue(50)
+  const spotOpacity = useMotionValue(0)
+
+  const rotateX = useSpring(rawRotateX, { stiffness: 260, damping: 24, mass: 0.5 })
+  const rotateY = useSpring(rawRotateY, { stiffness: 260, damping: 24, mass: 0.5 })
+  const smoothSpotOpacity = useSpring(spotOpacity, { stiffness: 220, damping: 26 })
+
+  const spotlightBg = useMotionTemplate`radial-gradient(340px circle at ${spotX}% ${spotY}%, rgba(217, 119, 54, 0.14), transparent 70%)`
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = cardRef.current
+    const el = wrapperRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
-    const px = (x / rect.width) * 100
-    const py = (y / rect.height) * 100
-    const rotateY = ((x - rect.width / 2) / rect.width) * 8
-    const rotateX = -((y - rect.height / 2) / rect.height) * 8
+    const px = Math.min(100, Math.max(0, (x / rect.width) * 100))
+    const py = Math.min(100, Math.max(0, (y / rect.height) * 100))
 
-    setTransform(`perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.01,1.01,1.01)`)
-    setSpot({ x: px, y: py, visible: true })
+    rawRotateY.set(((x - rect.width / 2) / rect.width) * 7)
+    rawRotateX.set(-((y - rect.height / 2) / rect.height) * 7)
+    spotX.set(px)
+    spotY.set(py)
+    spotOpacity.set(1)
   }
 
   const handleLeave = () => {
-    setTransform('perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)')
-    setSpot((prev) => ({ ...prev, visible: false }))
+    rawRotateX.set(0)
+    rawRotateY.set(0)
+    spotOpacity.set(0)
   }
 
   return (
     <div
-      ref={cardRef}
-      onClick={onClick}
+      ref={wrapperRef}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      style={{
-        transform,
-        transition: spot.visible ? 'transform 80ms ease-out' : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
-        transformStyle: 'preserve-3d',
-      }}
-      className={`relative overflow-hidden rounded-2xl hairline-card ${className}`}
+      style={{ perspective: '1000px' }}
+      className="h-full"
     >
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+      <motion.div
+        onClick={onClick}
+        whileTap={onClick ? { scale: 0.985 } : undefined}
         style={{
-          opacity: spot.visible ? 1 : 0,
-          background: `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, rgba(217, 119, 54, 0.12), transparent 70%)`,
+          rotateX,
+          rotateY,
+          willChange: 'transform',
         }}
-      />
-      <div className="relative z-10 h-full">{children}</div>
+        className={`relative h-full overflow-hidden rounded-2xl hairline-card transition-colors duration-200 ${className}`}
+      >
+        <motion.div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            opacity: smoothSpotOpacity,
+            background: spotlightBg,
+          }}
+        />
+        <div className="relative z-10 h-full">{children}</div>
+      </motion.div>
     </div>
   )
 }
