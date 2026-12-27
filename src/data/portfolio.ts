@@ -711,24 +711,6 @@ export const OPEN_SOURCE_REPOS: OpenSourceRepo[] = [
         "date": "2026-04-10"
       }
     ]
-  },
-  {
-    "repo": "Vaishnavi10706/Food-Tracker",
-    "repoUrl": "https://github.com/Vaishnavi10706/Food-Tracker",
-    "name": "Food Tracker",
-    "org": "Community",
-    "language": "CSS",
-    "category": "Web & Geo",
-    "summary": "Added reusable CSS utility styles for consistent layout spacing and components.",
-    "prCount": 1,
-    "prs": [
-      {
-        "number": 2,
-        "title": "Feature/css utils",
-        "url": "https://github.com/Vaishnavi10706/Food-Tracker/pull/2",
-        "date": "2025-11-14"
-      }
-    ]
   }
 ]
 

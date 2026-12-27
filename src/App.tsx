@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
 import {
   ArrowUpRight,
   ChevronDown,
@@ -24,6 +24,8 @@ import {
   type ProjectItem,
 } from './data/portfolio'
 import { HeroScene, type HeroMode } from './components/HeroScene'
+import { ScrollBackground3D } from './components/ScrollBackground3D'
+import { ScrollReveal3D } from './components/ScrollReveal3D'
 import { OpenSourceConstellation } from './components/OpenSourceConstellation'
 import { TiltCard } from './components/TiltCard'
 import { ProjectModal } from './components/ProjectModal'
@@ -53,6 +55,11 @@ export default function App() {
   const [ossQuery, setOssQuery] = useState('')
   const [expandedRepo, setExpandedRepo] = useState<string | null>(OPEN_SOURCE_REPOS[0].repo)
 
+  const { scrollYProgress } = useScroll()
+  const scrollBarScale = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.001 })
+  const heroParallaxY = useTransform(scrollYProgress, [0, 0.28], [0, -48])
+  const heroParallaxScale = useTransform(scrollYProgress, [0, 0.28], [1, 0.96])
+
   const featuredProjects = useMemo(() => PROJECTS.filter((p) => p.featured), [])
   const secondaryProjects = useMemo(() => PROJECTS.filter((p) => !p.featured), [])
 
@@ -72,9 +79,10 @@ export default function App() {
   }, [ossFilter, ossQuery])
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-[#f5f4ef] architectural-grid">
+    <div className="relative min-h-screen bg-[#09090b] text-[#f5f4ef] architectural-grid">
+      <ScrollBackground3D />
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/8 bg-[#09090b]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/8 bg-[#09090b]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5 font-display text-sm font-semibold tracking-tight">
             <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[#d97736]/50 bg-[#d97736]/15 font-mono text-xs text-[#e8914f]">
@@ -102,9 +110,13 @@ export default function App() {
             </a>
           </div>
         </div>
+        <motion.div
+          style={{ scaleX: scrollBarScale }}
+          className="h-[2px] w-full origin-left bg-[#d97736]"
+        />
       </header>
 
-      <main id="top" className="mx-auto max-w-6xl px-5 sm:px-8">
+      <main id="top" className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
         {/* Hero Section */}
         <section className="grid items-center gap-10 pb-16 pt-12 lg:grid-cols-12 lg:pb-24 lg:pt-20">
           <motion.div
@@ -178,9 +190,10 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.65, delay: 0.1 }}
+            style={{ y: heroParallaxY, scale: heroParallaxScale }}
             className="lg:col-span-6"
           >
-            <div className="relative h-[400px] overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d10] sm:h-[470px]">
+            <div className="relative h-[400px] overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d10]/80 backdrop-blur-sm sm:h-[470px]">
               <HeroScene mode={heroMode} />
 
               <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#09090b]/85 p-1 backdrop-blur">
@@ -222,6 +235,7 @@ export default function App() {
           </div>
 
           {/* Featured 3D Tilt Cards */}
+          <ScrollReveal3D>
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
             {featuredProjects.map((project, idx) => (
               <motion.div
@@ -315,6 +329,8 @@ export default function App() {
             ))}
           </div>
 
+          </ScrollReveal3D>
+
           {/* More Engineering Projects */}
           <div className="mt-12">
             <h3 className="font-mono text-xs uppercase tracking-widest text-zinc-400">More Projects</h3>
@@ -366,6 +382,7 @@ export default function App() {
           </div>
 
           {/* 3D Orbital Constellation + Live Inspector */}
+          <ScrollReveal3D>
           <div className="mt-10 grid gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <OpenSourceConstellation
@@ -427,6 +444,8 @@ export default function App() {
               </div>
             </div>
           </div>
+
+          </ScrollReveal3D>
 
           {/* Filterable Complete Open-Source Ledger */}
           <div className="mt-10 rounded-2xl border border-white/10 bg-[#111114] p-5 sm:p-6">
@@ -580,7 +599,8 @@ export default function App() {
             </div>
           </div>
 
-          <div className="mt-8 rounded-2xl border border-white/10 bg-[#111114] p-6 sm:p-8">
+          <ScrollReveal3D>
+          <div className="mt-8 rounded-2xl border border-white/10 bg-[#111114]/90 backdrop-blur-sm p-6 sm:p-8">
             <p className="max-w-3xl text-base leading-relaxed text-zinc-300">
               {FREELANCE_PROJECT.tagline}
             </p>
@@ -617,6 +637,7 @@ export default function App() {
               ))}
             </div>
           </div>
+          </ScrollReveal3D>
         </section>
 
         {/* Technical Stack */}
@@ -626,6 +647,7 @@ export default function App() {
             Tools & Systems I Work With
           </h2>
 
+          <ScrollReveal3D>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {CORE_STACK.map((group) => (
               <div key={group.group} className="rounded-2xl border border-white/10 bg-[#111114] p-5">
@@ -649,6 +671,7 @@ export default function App() {
               </div>
             ))}
           </div>
+          </ScrollReveal3D>
         </section>
 
         {/* Footer / Connect */}
