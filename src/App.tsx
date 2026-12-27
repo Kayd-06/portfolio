@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useScroll, useSpring, useTransform } from 'framer-motion'
 import {
   ArrowUpRight,
@@ -29,6 +29,11 @@ import { OpenSourceConstellation } from './components/OpenSourceConstellation'
 import { TiltCard } from './components/TiltCard'
 import { ProjectModal } from './components/ProjectModal'
 import { GithubIcon, LinkedinIcon } from './components/BrandIcons'
+import { ProjectCardVisual } from './components/ProjectCardVisuals'
+import { AnimatedCounter } from './components/AnimatedCounter'
+import { LanguageBreakdown } from './components/LanguageBreakdown'
+import { ReleasePipeline } from './components/ReleasePipeline'
+import { CommandPalette, type PaletteSection } from './components/CommandPalette'
 
 const HERO_MODES: { id: HeroMode; label: string }[] = [
   { id: 'architecture', label: 'Cluster' },
@@ -53,6 +58,52 @@ export default function App() {
   const [ossFilter, setOssFilter] = useState<OssFilter>('All')
   const [ossQuery, setOssQuery] = useState('')
   const [expandedRepo, setExpandedRepo] = useState<string | null>(OPEN_SOURCE_REPOS[0].repo)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [isMac] = useState(() => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform))
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const scrollToId = useCallback((id: string) => {
+    const el = document.getElementById(id)
+    if (!el) return
+    // Wait for the palette to unmount and any accordion/filter layout change to settle,
+    // otherwise an in-flight smooth scroll can be cancelled and never move.
+    window.setTimeout(() => {
+      const headerOffset = 72
+      const top = el.getBoundingClientRect().top + window.scrollY - headerOffset
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    }, 320)
+  }, [])
+
+  const handlePaletteSection = useCallback(
+    (section: PaletteSection) => scrollToId(section),
+    [scrollToId],
+  )
+
+  const handlePaletteProject = useCallback((project: ProjectItem) => {
+    scrollToId('projects')
+    setActiveProject(project)
+  }, [scrollToId])
+
+  const handlePaletteRepo = useCallback(
+    (repo: OpenSourceRepo) => {
+      setOssFilter('All')
+      setOssQuery('')
+      setSelectedRepo(repo)
+      setExpandedRepo(repo.repo)
+      scrollToId('open-source')
+    },
+    [scrollToId],
+  )
 
   const { scrollYProgress } = useScroll()
   const scrollBarScale = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.001 })
@@ -98,6 +149,20 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <motion.button
+              type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-white/[0.03] px-2.5 py-1.5 font-mono text-xs text-zinc-400 transition-colors duration-200 hover:border-[#d97736]/60 hover:text-white"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="rounded border border-white/12 bg-[#09090b] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                {isMac ? '⌘K' : 'Ctrl K'}
+              </kbd>
+            </motion.button>
             <a
               href={PROFILE.links.github}
               target="_blank"
@@ -170,19 +235,19 @@ export default function App() {
             {/* Verified Metrics Bar */}
             <div className="mt-10 grid grid-cols-2 gap-3 border-t border-white/8 pt-7 sm:grid-cols-4">
               <div>
-                <div className="font-display text-2xl font-bold text-[#f5f4ef]">{TOTAL_OSS_PRS}</div>
+                <div className="font-display text-2xl font-bold text-[#f5f4ef]"><AnimatedCounter value={TOTAL_OSS_PRS} /></div>
                 <div className="mt-0.5 font-mono text-[11px] text-zinc-500">Merged OSS PRs</div>
               </div>
               <div>
-                <div className="font-display text-2xl font-bold text-[#f5f4ef]">{TOTAL_OSS_REPOS}</div>
+                <div className="font-display text-2xl font-bold text-[#f5f4ef]"><AnimatedCounter value={TOTAL_OSS_REPOS} delay={0.08} /></div>
                 <div className="mt-0.5 font-mono text-[11px] text-zinc-500">Open-Source Repos</div>
               </div>
               <div>
-                <div className="font-display text-2xl font-bold text-[#f5f4ef]">{PROJECTS.length}</div>
+                <div className="font-display text-2xl font-bold text-[#f5f4ef]"><AnimatedCounter value={PROJECTS.length} delay={0.16} /></div>
                 <div className="mt-0.5 font-mono text-[11px] text-zinc-500">Personal Projects</div>
               </div>
               <div>
-                <div className="font-display text-2xl font-bold text-[#d97736]">23</div>
+                <div className="font-display text-2xl font-bold text-[#d97736]"><AnimatedCounter value={23} delay={0.24} /></div>
                 <div className="mt-0.5 font-mono text-[11px] text-zinc-500">Freelance PRs</div>
               </div>
             </div>
@@ -196,10 +261,10 @@ export default function App() {
             style={{ y: heroParallaxY, scale: heroParallaxScale }}
             className="lg:col-span-6"
           >
-            <div className="relative h-[400px] overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d10]/80 backdrop-blur-sm sm:h-[470px]">
+            <div className="relative h-[400px] sm:h-[470px]">
               <HeroScene mode={heroMode} />
 
-              <div className="absolute left-3.5 top-3.5 flex items-center gap-1 rounded-lg border border-white/10 bg-[#09090b]/85 p-1 backdrop-blur">
+              <div className="absolute left-1 top-1 z-10 flex items-center gap-1 rounded-lg border border-white/10 bg-[#09090b]/85 p-1 backdrop-blur sm:left-3.5 sm:top-3.5">
                 {HERO_MODES.map((m) => (
                   <motion.button
                     key={m.id}
@@ -224,7 +289,7 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="pointer-events-none absolute bottom-3.5 right-3.5 rounded-md border border-white/10 bg-[#09090b]/85 px-2.5 py-1 font-mono text-[11px] text-zinc-400 backdrop-blur">
+              <div className="pointer-events-none absolute bottom-1 right-1 z-10 rounded-md border border-white/10 bg-[#09090b]/85 px-2.5 py-1 font-mono text-[11px] text-zinc-400 backdrop-blur sm:bottom-3.5 sm:right-3.5">
                 Drag to rotate 3D sculpture
               </div>
             </div>
@@ -272,6 +337,8 @@ export default function App() {
                       <h3 className="mt-4 font-display text-2xl font-bold text-[#f5f4ef]">{project.name}</h3>
                       <p className="mt-2 text-sm leading-relaxed text-zinc-400">{project.tagline}</p>
 
+                      <ProjectCardVisual projectId={project.id} />
+
                       {project.images && project.images[0] && (
                         <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-[#09090b]">
                           <img
@@ -285,9 +352,9 @@ export default function App() {
 
                       <div className="mt-5 grid grid-cols-3 gap-2">
                         {project.metrics.map((m) => (
-                          <div key={m.label} className="rounded-lg border border-white/8 bg-[#09090b]/90 p-2.5">
-                            <div className="font-mono text-[10px] text-zinc-500">{m.label}</div>
-                            <div className="mt-0.5 font-mono text-xs font-semibold text-[#f5f4ef]">{m.value}</div>
+                          <div key={m.label} className="min-w-0 rounded-lg border border-white/8 bg-[#09090b]/90 px-1.5 py-2.5">
+                            <div className="whitespace-nowrap font-mono text-[10px] text-zinc-500">{m.label}</div>
+                            <div className="mt-0.5 whitespace-nowrap font-mono text-[10px] font-semibold tracking-tight text-[#f5f4ef] xl:text-xs xl:tracking-normal">{m.value}</div>
                           </div>
                         ))}
                       </div>
@@ -391,6 +458,10 @@ export default function App() {
               Every merged open-source contribution so far, from CNCF cloud-native projects in Go to Rust systems, OpenStreetMap, and Python libraries.
             </p>
           </div>
+
+          <ScrollReveal3D>
+            <LanguageBreakdown repos={OPEN_SOURCE_REPOS} />
+          </ScrollReveal3D>
 
           {/* 3D Orbital Constellation + Live Inspector */}
           <ScrollReveal3D>
@@ -653,6 +724,8 @@ export default function App() {
               ))}
             </div>
 
+            <ReleasePipeline />
+
             <div className="mt-7 grid gap-4 md:grid-cols-2">
               {FREELANCE_PROJECT.highlights.map((h) => (
                 <div key={h.title} className="rounded-xl border border-white/8 bg-[#09090b]/80 p-5">
@@ -762,6 +835,14 @@ export default function App() {
       </main>
 
       <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onGoToSection={handlePaletteSection}
+        onOpenProject={handlePaletteProject}
+        onSelectRepo={handlePaletteRepo}
+      />
     </div>
   )
 }

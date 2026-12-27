@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Float, OrbitControls, ContactShadows } from '@react-three/drei'
+import { Float, OrbitControls, ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import { ErrorBoundary } from './ErrorBoundary'
 
@@ -176,6 +176,18 @@ export function HeroScene({ mode }: { mode: HeroMode }) {
           <directionalLight position={[6, 8, 6]} intensity={2.2} color="#fff7ed" />
           <directionalLight position={[-6, -4, -5]} intensity={1.1} color="#d97736" />
           <pointLight position={[0, 3, 4]} intensity={1.4} color="#e8914f" distance={14} />
+
+          {/* Procedural studio lighting: no external HDRI fetch, renders once. */}
+          <Environment resolution={256} frames={1}>
+            {/* Warm ivory overhead key */}
+            <Lightformer form="rect" intensity={3.2} color="#fdf6ea" position={[0, 6, 1]} rotation={[Math.PI / 2, 0, 0]} scale={[9, 5, 1]} />
+            {/* Warm copper side rim */}
+            <Lightformer form="rect" intensity={2.6} color="#d97736" position={[6, 1, -2]} rotation={[0, -Math.PI / 2.4, 0]} scale={[4, 7, 1]} />
+            {/* Cool subtle fill */}
+            <Lightformer form="rect" intensity={1.1} color="#8c96a5" position={[-6, -1, 3]} rotation={[0, Math.PI / 2.6, 0]} scale={[5, 5, 1]} />
+            {/* Soft front strip for crisp edge highlights */}
+            <Lightformer form="ring" intensity={1.4} color="#e4e0d5" position={[0, 0, 7]} scale={3} />
+          </Environment>
 
           <KineticSculpture mode={mode} />
 
